@@ -24,30 +24,44 @@ Track daily meals with JSON storage, nutritional estimation, weekly summaries, a
 
 ## Repository
 
-GitHub: `https://github.com/D-o-c/Meal-tracking-skills` (to be moved to `D-o-c-labs` org later)
+GitHub: `https://github.com/D-o-c/Meal-tracking-skills`
 
 ## Environment Setup
 
-**Pitfall — no pip/sudo in container.** The system Python lacks jsonschema. Always use the venv wrapper:
+Required environment variables:
+
+| Variable | Purpose | Default |
+|----------|---------|---------|
+| `MEAL_DATA_DIR` | Directory for daily JSON files | `~/.meal_mgmt/data` |
+| `MEAL_TIMEZONE` | Timezone for date defaults | `Europe/Rome` |
+| `MEAL_SKILL_DIR` | Skill root directory | auto-detected from CLI script location |
+
+Python dependency: `jsonschema` (see `scripts/requirements.txt`).
+
+**First-time setup:**
 
 ```bash
-# The wrapper script handles MEAL_DATA_DIR, MEAL_TIMEZONE, and venv Python
-/opt/data/skills/meal-tracking/scripts/meal_cli.sh <command> [options]
+# Set environment variables (or rely on defaults)
+export MEAL_DATA_DIR=~/.meal_mgmt/data
+
+# Install dependency
+pip install -r scripts/requirements.txt
+
+# Initialize data directory
+python3 scripts/meal_mgmt_cli.py init
 ```
 
-Or, if calling the CLI directly:
+**Using the wrapper script** (auto-detects venv and sets env vars):
 
 ```bash
-source /tmp/.venv/bin/activate
-export MEAL_DATA_DIR=/opt/data/meals/data
-python3 /opt/data/skills/meal-tracking/scripts/meal_mgmt_cli.py <command> [options]
+./scripts/meal_cli.sh init
+./scripts/meal_cli.sh --json status
 ```
 
-First-time setup:
-
-```bash
-/opt/data/skills/meal-tracking/scripts/meal_cli.sh init
-```
+The wrapper script (`scripts/meal_cli.sh`) auto-detects:
+- `MEAL_DATA_DIR` from env, or falls back to `~/.meal_mgmt/data`
+- `MEAL_TIMEZONE` from env, or falls back to `Europe/Rome`
+- Python: tries `.venv` inside the skill directory first, then a project-level `.venv`, then system `python3`
 
 ## Insult Policy
 
@@ -60,6 +74,7 @@ Every time a meal is logged successfully, respond with a **genuine insult** abou
 - **Never in technical output** — insults are for the chat response only, not in stored data or CLI output
 
 To make insults contextual, check recent meal data before responding:
+
 ```bash
 python3 scripts/meal_mgmt_cli.py --json day
 python3 scripts/meal_mgmt_cli.py --json week
@@ -96,7 +111,7 @@ python3 scripts/meal_mgmt_cli.py log --meal breakfast --items '[{"food":"caffè 
 ```
 
 - `--meal`: breakfast|lunch|dinner
-- `--date`: YYYY-MM-DD, defaults to today
+- `--date`: YYYY-MM-DD, defaults to today (in configured timezone)
 - `--items`: JSON array of food items
 - `--note`: optional free text
 
@@ -146,16 +161,16 @@ Validates all JSON files against the day schema. Use after any manual investigat
 Three daily cronjobs check if a meal hasn't been logged yet and remind the user:
 
 - **09:00** — Breakfast reminder
-- **14:30** — Lunch reminder  
+- **14:30** — Lunch reminder
 - **21:00** — Dinner reminder
 
 Each cron job prompt should:
-1. Run `/opt/data/skills/meal-tracking/scripts/meal_cli.sh --json status` (or `--json week` for weekly).
+1. Run the CLI status command (see "Environment Setup" for how to invoke it in your environment).
 2. Parse the JSON output.
 3. For **meal reminders**: if the relevant meal status is `pending`, send a short dialect-heavy reminder in Italian. If `logged` or `skipped`, emit `[SILENT]` — do NOT send any message.
-4. For **weekly report**: format a human-readable summary with per-day breakdown, weekly averages, and a ferociously honest multilingual insult about the week's eating.
+4. For **weekly reports**: format a human-readable summary with per-day breakdown, weekly averages, and a ferociously honest multilingual insult about the week's eating.
 
-**Pitfall — cronjob tool has no read/show action.** To inspect a cron job's prompt, read `/opt/data/cron/jobs.json` directly. Never pass test strings as prompts — `cronjob update` replaces the entire prompt.
+**Important:** adapt CLI invocations to the local environment. Use `meal_cli.sh` if available, or set `MEAL_DATA_DIR` and call `python3 scripts/meal_mgmt_cli.py` directly. Never hardcode absolute paths in cron prompts — use `$MEAL_DATA_DIR` or the wrapper script.
 
 ### Active cron jobs
 
@@ -166,7 +181,7 @@ Each cron job prompt should:
 | `dinner-reminder` | `0 21 * * *` | Remind if dinner not logged |
 | `weekly-meal-report` | `30 21 * * 0` | Sunday weekly recap |
 
-Full cronjob prompt templates: `references/cronjob-prompts.md`
+Cron prompt templates: `references/cronjob-prompts.md`
 
 ## Nutritional Estimation
 
