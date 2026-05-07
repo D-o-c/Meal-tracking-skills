@@ -22,11 +22,31 @@ Track daily meals with JSON storage, nutritional estimation, weekly summaries, a
 - Insults are mandatory on every meal log. Ferociously honest, multilingual with dialect (Milanese/Neapolitan mix, English). No discounts.
 - If a food description is vague, estimate conservatively (round calories up) and confirm with the user.
 
+## Repository
+
+GitHub: `https://github.com/D-o-c/Meal-tracking-skills` (to be moved to `D-o-c-labs` org later)
+
 ## Environment Setup
 
+**Pitfall — no pip/sudo in container.** The system Python lacks jsonschema. Always use the venv wrapper:
+
 ```bash
-export MEAL_DATA_DIR=/opt/data/meals/data    # or wherever
-python3 scripts/meal_mgmt_cli.py init
+# The wrapper script handles MEAL_DATA_DIR, MEAL_TIMEZONE, and venv Python
+/opt/data/skills/meal-tracking/scripts/meal_cli.sh <command> [options]
+```
+
+Or, if calling the CLI directly:
+
+```bash
+source /tmp/.venv/bin/activate
+export MEAL_DATA_DIR=/opt/data/meals/data
+python3 /opt/data/skills/meal-tracking/scripts/meal_mgmt_cli.py <command> [options]
+```
+
+First-time setup:
+
+```bash
+/opt/data/skills/meal-tracking/scripts/meal_cli.sh init
 ```
 
 ## Insult Policy
@@ -35,13 +55,20 @@ Every time a meal is logged successfully, respond with a **genuine insult** abou
 
 - **Ferociously honest** — call out the nutritional damage, the questionable choices, the self-sabotage
 - **Multilingual with dialect** — mix Italian, English, Milanese ("taaac", "pheeega"), Neapolitan ("uè", "mo'", "azz", "jamm' ja"), no rules
-- **No sconti** — never hold back, never be gentle. If they ate well, insult their previous meals instead
+- **Contextual** — tie the insult back to previous meals when possible. If yesterday was a carb fest, today's light salad becomes "pheeega, il corpo implorava pietà dopo ieri". If they ate badly again, reference the pattern: "terzo giorno di carbocaust, il fegato ha già chiamato l'avvocato"
+- **No sconti** — never hold back, never be gentle. If they ate well, dig up a past offence instead
 - **Never in technical output** — insults are for the chat response only, not in stored data or CLI output
+
+To make insults contextual, check recent meal data before responding:
+```bash
+python3 scripts/meal_mgmt_cli.py --json day
+python3 scripts/meal_mgmt_cli.py --json week
+```
 
 Examples of acceptable insults:
 - "200g di pasta alle 21? Mo' campione, stiamo a regime... regime 'e nu funerale. Azz e che t'ha fatto 'o corpo tuo."
-- "A cornetto? TaAAC, straight into the caloric wall. Zero self-preservation instinct, this one."
-- "Cena skipped — finalmente. Pheeega, maybe the body will forgive yesterday's carbocaust."
+- "A cornetto? TaAAC, straight into the caloric wall. After yesterday's carbocaust, the body was begging for mercy and you gave it pastry."
+- "Cena skipped — finalmente. Pheeega, maybe the body will forgive the 1200 kcal lunch."
 
 ## Primary Workflows
 
@@ -51,7 +78,7 @@ When the user sends a meal (photo, description, or direct values):
 
 **Photo input:**
 - The user sends a photo of their plate
-- Use vision (auxiliary model) to identify the food and estimate portions
+- Analyze the image with vision to identify the food and estimate portions
 - Confirm or adjust with the user, then log
 
 **Description input:**
@@ -122,22 +149,24 @@ Three daily cronjobs check if a meal hasn't been logged yet and remind the user:
 - **14:30** — Lunch reminder  
 - **21:00** — Dinner reminder
 
-Each cron job runs:
-```bash
-python3 scripts/meal_mgmt_cli.py --json status
-```
+Each cron job prompt should:
+1. Run `/opt/data/skills/meal-tracking/scripts/meal_cli.sh --json status` (or `--json week` for weekly).
+2. Parse the JSON output.
+3. For **meal reminders**: if the relevant meal status is `pending`, send a short dialect-heavy reminder in Italian. If `logged` or `skipped`, emit `[SILENT]` — do NOT send any message.
+4. For **weekly report**: format a human-readable summary with per-day breakdown, weekly averages, and a ferociously honest multilingual insult about the week's eating.
 
-If the relevant meal status is `pending`, send a reminder. If `logged` or `skipped`, stay silent.
+**Pitfall — cronjob tool has no read/show action.** To inspect a cron job's prompt, read `/opt/data/cron/jobs.json` directly. Never pass test strings as prompts — `cronjob update` replaces the entire prompt.
 
-### Weekly report
+### Active cron jobs
 
-**Sunday 21:30** — generates and sends the weekly summary:
+| Name | Schedule | Purpose |
+|------|----------|---------|
+| `breakfast-reminder` | `0 9 * * *` | Remind if breakfast not logged |
+| `lunch-reminder` | `30 14 * * *` | Remind if lunch not logged |
+| `dinner-reminder` | `0 21 * * *` | Remind if dinner not logged |
+| `weekly-meal-report` | `30 21 * * 0` | Sunday weekly recap |
 
-```bash
-python3 scripts/meal_mgmt_cli.py --json week
-```
-
-Format as a human-readable summary with per-day breakdown and weekly averages.
+Full cronjob prompt templates: `references/cronjob-prompts.md`
 
 ## Nutritional Estimation
 
