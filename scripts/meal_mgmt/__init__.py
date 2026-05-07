@@ -1,0 +1,1 @@
+"""Meal management package."""
