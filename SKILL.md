@@ -1,6 +1,6 @@
 ---
 name: meal-tracking
-description: Track daily meals (breakfast, lunch, dinner) with nutritional info, generate weekly reports, and manage meal reminders via cron.
+description: Track daily meals (breakfast, lunch, dinner) with nutritional info and generate weekly reports.
 requires:
   env:
     - MEAL_DATA_DIR
@@ -13,7 +13,7 @@ optional_env:
 
 # Meal Tracking Skill
 
-Track daily meals with JSON storage, nutritional estimation, weekly summaries, and automated reminders.
+Track daily meals with JSON storage, nutritional estimation, and weekly summaries. This is a general food tracking tool — it tracks what you eat, period. No weight loss framing, no diet assumptions.
 
 ## Operating Defaults
 
@@ -154,34 +154,23 @@ python3 scripts/meal_mgmt_cli.py validate
 
 Validates all JSON files against the day schema. Use after any manual investigation.
 
-## Cron Jobs
+## Reminder Integration
 
-### Meal reminders
+This skill does **not** manage cron jobs directly — that's the agent's responsibility. The CLI provides the data; the agent decides when and how to remind.
 
-Three daily cronjobs check if a meal hasn't been logged yet and remind the user:
+Typical reminder setup (adjust to your environment):
 
-- **09:00** — Breakfast reminder
-- **14:30** — Lunch reminder
-- **21:00** — Dinner reminder
+| Meal | Typical time | Check command |
+|------|-------------|---------------|
+| Breakfast | 09:00 | `python3 scripts/meal_mgmt_cli.py --json status` → if breakfast is `pending`, remind |
+| Lunch | 14:30 | same, check lunch |
+| Dinner | 21:00 | same, check dinner |
+| Weekly report | Sunday 21:30 | `python3 scripts/meal_mgmt_cli.py --json week` |
 
-Each cron job prompt should:
-1. Run the CLI status command (see "Environment Setup" for how to invoke it in your environment).
-2. Parse the JSON output.
-3. For **meal reminders**: if the relevant meal status is `pending`, send a short dialect-heavy reminder in Italian. If `logged` or `skipped`, emit `[SILENT]` — do NOT send any message.
-4. For **weekly reports**: format a human-readable summary with per-day breakdown, weekly averages, and a ferociously honest multilingual insult about the week's eating.
-
-**Important:** adapt CLI invocations to the local environment. Use `meal_cli.sh` if available, or set `MEAL_DATA_DIR` and call `python3 scripts/meal_mgmt_cli.py` directly. Never hardcode absolute paths in cron prompts — use `$MEAL_DATA_DIR` or the wrapper script.
-
-### Active cron jobs
-
-| Name | Schedule | Purpose |
-|------|----------|---------|
-| `breakfast-reminder` | `0 9 * * *` | Remind if breakfast not logged |
-| `lunch-reminder` | `30 14 * * *` | Remind if lunch not logged |
-| `dinner-reminder` | `0 21 * * *` | Remind if dinner not logged |
-| `weekly-meal-report` | `30 21 * * 0` | Sunday weekly recap |
-
-Cron prompt templates: `references/cronjob-prompts.md`
+For reminder behavior:
+- If the meal status is `pending` → send a short dialect-heavy reminder in Italian
+- If `logged` or `skipped` → silent (`[SILENT]`)
+- Weekly report → format per-day breakdown + averages + contextual insult
 
 ## Nutritional Estimation
 
