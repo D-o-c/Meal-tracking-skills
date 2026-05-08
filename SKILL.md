@@ -1,6 +1,6 @@
 ---
 name: meal-tracking
-description: Track daily meals (breakfast, lunch, dinner) with nutritional info and generate weekly reports.
+description: Track daily meals (breakfast, lunch, dinner) with nutritional info and generate weekly reports. General food tracking — no weight-loss or diet framing.
 requires:
   env:
     - MEAL_DATA_DIR
@@ -13,7 +13,7 @@ optional_env:
 
 # Meal Tracking Skill
 
-Track daily meals with JSON storage, nutritional estimation, and weekly summaries. This is a general food tracking tool — it tracks what you eat, period. No weight loss framing, no diet assumptions.
+Track daily meals with JSON storage, nutritional estimation, and weekly summaries. General food tracking tool.
 
 ## Operating Defaults
 
