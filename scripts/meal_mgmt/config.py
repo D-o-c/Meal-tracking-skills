@@ -15,7 +15,7 @@ _timezone_name = os.environ.get("MEAL_TIMEZONE", "Europe/Rome")
 TIMEZONE = ZoneInfo(_timezone_name)
 
 # Valid meal names and statuses
-MEAL_NAMES = ("breakfast", "lunch", "dinner")
+MEAL_NAMES = ("breakfast", "lunch", "dinner", "snack")
 VALID_STATUSES = ("logged", "skipped", "pending")
 
 # Nutrient keys used in totals

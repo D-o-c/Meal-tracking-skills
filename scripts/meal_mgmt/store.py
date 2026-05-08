@@ -60,13 +60,23 @@ def _calc_totals(items: list[dict[str, Any]]) -> dict[str, float]:
 # Public API
 # ---------------------------------------------------------------------------
 
+def _migrate_day(data: dict[str, Any]) -> dict[str, Any]:
+    """Ensure all meal keys exist. Adds missing meals as empty (backward compat)."""
+    for name in MEAL_NAMES:
+        if name not in data.get("meals", {}):
+            data.setdefault("meals", {})[name] = _empty_meal()
+    return data
+
+
 def load_day(day_date: date) -> dict[str, Any] | None:
-    """Load a day file. Returns None if file doesn't exist."""
+    """Load a day file. Returns None if file doesn't exist.
+    Automatically migrates files missing new meal keys."""
     path = _day_filepath(day_date)
     if not path.exists():
         return None
     with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+        data = json.load(f)
+    return _migrate_day(data)
 
 
 def save_day(data: dict[str, Any]) -> None:

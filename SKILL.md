@@ -85,7 +85,7 @@ When the user sends a meal (photo, description, or direct values):
 python3 scripts/meal_mgmt_cli.py log --meal breakfast --items '[{"food":"coffee with milk","qty_g":150,"kcal":40,"protein_g":2,"carbs_g":3,"fat_g":1.5}]' [--note "at the café"]
 ```
 
-- `--meal`: breakfast|lunch|dinner
+- `--meal`: breakfast|lunch|dinner|snack
 - `--date`: YYYY-MM-DD, defaults to today (in configured timezone)
 - `--items`: JSON array of food items
 - `--note`: optional free text
@@ -165,8 +165,10 @@ Each day is stored as `$MEAL_DATA_DIR/YYYY-MM-DD.json`:
       "totals": {"kcal": 0, "protein_g": 0, "carbs_g": 0, "fat_g": 0},
       "note": ""
     },
-    "lunch": { "status": "pending", "items": [], "totals": {...}, "note": "" },
-    "dinner": { "status": "pending", "items": [], "totals": {...}, "note": "" }
+    "breakfast": { ... },
+    "lunch": { ... },
+    "dinner": { ... },
+    "snack": { ... }
   }
 }
 ```

@@ -11,12 +11,13 @@ DAY_FILE_SCHEMA = {
         },
         "meals": {
             "type": "object",
-            "required": ["breakfast", "lunch", "dinner"],
+            "required": ["breakfast", "lunch", "dinner", "snack"],
             "additionalProperties": False,
             "properties": {
                 "breakfast": {"$ref": "#/$defs/meal"},
                 "lunch": {"$ref": "#/$defs/meal"},
                 "dinner": {"$ref": "#/$defs/meal"},
+                "snack": {"$ref": "#/$defs/meal"},
             },
         },
     },
