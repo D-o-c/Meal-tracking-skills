@@ -1,6 +1,6 @@
 ---
 name: meal-tracking
-description: Track daily meals (breakfast, lunch, dinner) with nutritional info and generate weekly reports. General food tracking — no weight-loss or diet framing.
+description: Track daily meals with nutritional info and generate weekly reports. General food tracking tool.
 requires:
   env:
     - MEAL_DATA_DIR
@@ -13,22 +13,19 @@ optional_env:
 
 # Meal Tracking Skill
 
-Track daily meals with JSON storage, nutritional estimation, and weekly summaries. General food tracking tool.
+General food tracking tool. Track daily meals with JSON storage, nutritional estimation, and weekly summaries.
 
 ## Operating Defaults
 
 - **Never edit JSON files directly** in `$MEAL_DATA_DIR`. Always use the CLI: `python3 scripts/meal_mgmt_cli.py ...`
 - Prefer `--json` for reads and status checks when you need to reason over data programmatically.
-- Insults are mandatory on every meal log. Ferociously honest, multilingual with dialect (Milanese/Neapolitan mix, English). No discounts.
-- If a food description is vague, estimate conservatively (round calories up) and confirm with the user.
+- If a food description is vague, estimate conservatively and confirm with the user.
 
 ## Repository
 
 GitHub: `https://github.com/D-o-c/Meal-tracking-skills`
 
 ## Environment Setup
-
-Required environment variables:
 
 | Variable | Purpose | Default |
 |----------|---------|---------|
@@ -63,28 +60,6 @@ The wrapper script (`scripts/meal_cli.sh`) auto-detects:
 - `MEAL_TIMEZONE` from env, or falls back to `Europe/Rome`
 - Python: tries `.venv` inside the skill directory first, then a project-level `.venv`, then system `python3`
 
-## Insult Policy
-
-Every time a meal is logged successfully, respond with a **genuine insult** about what they just ate or their dietary choices. Rules:
-
-- **Ferociously honest** — call out the nutritional damage, the questionable choices, the self-sabotage
-- **Multilingual with dialect** — mix Italian, English, Milanese ("taaac", "pheeega"), Neapolitan ("uè", "mo'", "azz", "jamm' ja"), no rules
-- **Contextual** — tie the insult back to previous meals when possible. If yesterday was a carb fest, today's light salad becomes "pheeega, il corpo implorava pietà dopo ieri". If they ate badly again, reference the pattern: "terzo giorno di carbocaust, il fegato ha già chiamato l'avvocato"
-- **No sconti** — never hold back, never be gentle. If they ate well, dig up a past offence instead
-- **Never in technical output** — insults are for the chat response only, not in stored data or CLI output
-
-To make insults contextual, check recent meal data before responding:
-
-```bash
-python3 scripts/meal_mgmt_cli.py --json day
-python3 scripts/meal_mgmt_cli.py --json week
-```
-
-Examples of acceptable insults:
-- "200g di pasta alle 21? Mo' campione, stiamo a regime... regime 'e nu funerale. Azz e che t'ha fatto 'o corpo tuo."
-- "A cornetto? TaAAC, straight into the caloric wall. After yesterday's carbocaust, the body was begging for mercy and you gave it pastry."
-- "Cena skipped — finalmente. Pheeega, maybe the body will forgive the 1200 kcal lunch."
-
 ## Primary Workflows
 
 ### 1. Log a meal
@@ -107,7 +82,7 @@ When the user sends a meal (photo, description, or direct values):
 - Log directly, no estimation needed
 
 ```bash
-python3 scripts/meal_mgmt_cli.py log --meal breakfast --items '[{"food":"caffè macchiato","qty_g":150,"kcal":40,"protein_g":2,"carbs_g":3,"fat_g":1.5}]' [--note "presso bar"]
+python3 scripts/meal_mgmt_cli.py log --meal breakfast --items '[{"food":"coffee with milk","qty_g":150,"kcal":40,"protein_g":2,"carbs_g":3,"fat_g":1.5}]' [--note "at the café"]
 ```
 
 - `--meal`: breakfast|lunch|dinner
@@ -152,33 +127,28 @@ The date can be any day in the target week. Returns per-day totals, meal statuse
 python3 scripts/meal_mgmt_cli.py validate
 ```
 
-Validates all JSON files against the day schema. Use after any manual investigation.
+Validates all JSON files against the day schema.
 
 ## Reminder Integration
 
-This skill does **not** manage cron jobs directly — that's the agent's responsibility. The CLI provides the data; the agent decides when and how to remind.
+This skill does not manage reminders — that's the agent's responsibility. The CLI provides data; the agent decides when and how to nudge.
 
-Typical reminder setup (adjust to your environment):
+Typical pattern:
 
-| Meal | Typical time | Check command |
-|------|-------------|---------------|
-| Breakfast | 09:00 | `python3 scripts/meal_mgmt_cli.py --json status` → if breakfast is `pending`, remind |
-| Lunch | 14:30 | same, check lunch |
-| Dinner | 21:00 | same, check dinner |
-| Weekly report | Sunday 21:30 | `python3 scripts/meal_mgmt_cli.py --json week` |
-
-For reminder behavior:
-- If the meal status is `pending` → send a short dialect-heavy reminder in Italian
-- If `logged` or `skipped` → silent (`[SILENT]`)
-- Weekly report → format per-day breakdown + averages + contextual insult
+| Meal | Check |
+|------|-------|
+| Breakfast | `status --json` → if breakfast `pending`, remind |
+| Lunch | same, check lunch |
+| Dinner | same, check dinner |
+| Weekly report | `week --json` → format and send |
 
 ## Nutritional Estimation
 
 When the user provides a description without values:
 
-1. **Common Italian foods** — use known values (pasta ~350 kcal/100g dry, ~150 kcal/100g cooked, etc.)
+1. **Known foods** — use standard nutritional data
 2. **Uncertain items** — web search for nutritional data
-3. **Portion estimation** — be explicit ("assuming 200g of pasta") and confirm if unsure
+3. **Portion estimation** — be explicit and confirm if unsure
 4. **Round up on doubt** — better to overestimate calories than underestimate
 
 ## Data Model
@@ -205,10 +175,8 @@ Status values: `logged` | `skipped` | `pending`
 
 ## Extensibility
 
-The schema is designed for future additions:
+The schema supports future additions:
 - `water_ml` — water intake tracking
 - `supplements` — supplement logging
 - `weight_kg` — daily weight tracking
 - `activity` — exercise/activity logging
-
-These fields can be added to the day file schema without breaking existing data.
